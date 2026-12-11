@@ -44,12 +44,12 @@ not work; the commands below use the `py` launcher and the app's own Python insi
 Open **Command Prompt** and run:
 ```
 cd /d D:\
-git clone <repository URL>
-cd <repository folder>\app
+git clone https://github.com/yatinreddyG/neuroscan-ad.git
+cd neuroscan-ad\app
 ```
 
 ### 2. Get the trained model
-On the repository's GitHub page open **Releases**, download **`model.keras`** (about 125 MB) and put it here:
+Open https://github.com/yatinreddyG/neuroscan-ad/releases, download **`model.keras`** (about 125 MB) and put it here:
 ```
 app\model\model.keras
 ```
@@ -85,7 +85,7 @@ To make an extra admin only on your laptop: `.venv\Scripts\python.exe -m flask -
 
 ### 6. Start the app (every time)
 ```
-cd /d <repository folder>\app
+cd /d D:\neuroscan-ad\app
 .venv\Scripts\python.exe run.py
 ```
 Open **http://127.0.0.1:5000** in the browser. Keep the Command Prompt window open while using the app;
@@ -99,7 +99,7 @@ All 13 tests should pass. They use synthetic images and a stand-in model, so the
 
 ### Getting the latest changes later
 ```
-cd /d <repository folder>
+cd /d D:\neuroscan-ad
 git pull
 cd app
 .venv\Scripts\python.exe -m pip install -r requirements.txt
