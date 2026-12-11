@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import stage %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Patients</h1><div class="sub"><span>{{ patients|length }} record{{ 's' if patients|length != 1 }}{% if q %} matching "{{ q }}"{% endif %}</span></div></div>
+  <div class="actions">
+    <a class="btn btn-quiet" href="{{ url_for('main.export_csv') }}"><i class="bi bi-download"></i> Export CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('main.patient_new') }}"><i class="bi bi-person-plus"></i> Add patient</a>
+  </div>
+</div>
+<form class="mb-3" method="get" role="search"><div class="input-group">
+  <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Search by name, patient ID or phone" aria-label="Search patients">
+  <button class="btn btn-quiet">Search</button>
+</div></form>
+<div class="panel">
+{% if patients %}
+<div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th>Patient</th><th>Age</th><th>Sex</th><th>Scans</th><th>Latest result</th><th>Account</th></tr></thead>
+  <tbody>
+  {% for p in patients %}
+    <tr>
+      <td><a class="row-link" href="{{ url_for('main.patient_detail', pid=p.id) }}">{{ p.full_name }}</a><div class="note">{{ p.patient_code }}</div></td>
+      <td>{{ p.age or '–' }}</td><td>{{ p.sex or '–' }}</td><td>{{ p.scans|length }}</td>
+      <td>{% if p.scans %}{{ stage(p.scans[-1].final_index) }}{% else %}<span class="text-muted">No scans</span>{% endif %}</td>
+      <td>{% if p.user %}<span class="note">{{ p.user.email }}</span>{% else %}<span class="note">Walk-in, no login</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty"><i class="bi bi-people"></i>{% if q %}No patients match "{{ q }}".{% else %}No patients yet.{% endif %}<div class="mt-3"><a class="btn btn-primary" href="{{ url_for('main.patient_new') }}">Add a patient</a></div></div>
+{% endif %}
+</div>
+{% endblock %}

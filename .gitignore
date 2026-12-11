@@ -1,0 +1,27 @@
+# ---- secrets: never upload ----
+.env
+**/.env
+
+# ---- each person's own Python install and local data ----
+.venv/
+**/.venv/
+app/instance/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- too big for GitHub (100 MB limit per file) ----
+# The final model goes in a GitHub Release instead: download it into app/model/model.keras
+*.keras
+# Dataset packages (only needed to retrain), shared on Google Drive
+*.zip
+kaggle_upload/
+drive_backup/
+
+# ---- editor and Office temporary files ----
+~$*
+*.tmp
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

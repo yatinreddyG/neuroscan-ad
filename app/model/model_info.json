@@ -1,0 +1,161 @@
+{
+ "version": "EfficientNetB3 v4 (2.5D), trained on all 497 people",
+ "summary": "EfficientNetB3 convolutional network fine-tuned on real MRI from 497 people (OASIS-1 and OASIS-2) to classify four stages of Alzheimer's disease.",
+ "n_subjects": 497,
+ "status": "Final model: trained on all 497 people with the cross-validated recipe. The table shows how that recipe performed on people it had never seen (5-fold cross-validation, 720 visits).",
+ "model": {
+  "Backbone": "EfficientNetB3, ImageNet pre-trained, all non-BatchNorm layers fine-tuned",
+  "Input": "224 x 352 x 3 - slices k-2, k, k+2 of the same scan (2.5D), head-cropped",
+  "Output": "Softmax over 4 classes (CDR 0, 0.5, 1, 2)",
+  "Training": "AdamW (weight decay 5e-4), head 4 epochs at 1e-3, fine-tune up to 25 epochs at 3e-5, early stopping on validation macro-F1",
+  "Regularisation": "Mixup (alpha 0.1), label smoothing 0.05, flips, rotation, zoom, translation, contrast and brightness augmentation",
+  "Class balance": "Sampling weighted by number of patients per class (power 0.35)",
+  "Explainability": "Grad-CAM on the last convolutional block",
+  "Final training": "Same recipe applied to all 497 people (3 head + 13 fine-tune epochs, schedule from a validation run)"
+ },
+ "datasets": [
+  {
+   "name": "OASIS-1",
+   "description": "Cross-sectional MRI of 347 people (ages 18-96), axial T1 slices."
+  },
+  {
+   "name": "OASIS-2",
+   "description": "Longitudinal MRI of 150 older adults, 373 visits; each visit labelled with its own CDR."
+  }
+ ],
+ "split": "5-fold cross-validation split by person (StratifiedGroupKFold), so nobody appears in both training and test sets. Accuracy is reported per scan visit.",
+ "folds": [
+  {
+   "fold": 0,
+   "acc": 0.719,
+   "macro_f1": 0.697,
+   "binary_acc": 0.795,
+   "sensitivity": 0.686,
+   "specificity": 0.853
+  },
+  {
+   "fold": 1,
+   "acc": 0.736,
+   "macro_f1": 0.429,
+   "binary_acc": 0.799,
+   "sensitivity": 0.652,
+   "specificity": 0.867
+  },
+  {
+   "fold": 2,
+   "acc": 0.787,
+   "macro_f1": 0.735,
+   "binary_acc": 0.827,
+   "sensitivity": 0.627,
+   "specificity": 0.929
+  },
+  {
+   "fold": 3,
+   "acc": 0.819,
+   "macro_f1": 0.52,
+   "binary_acc": 0.868,
+   "sensitivity": 0.688,
+   "specificity": 0.958
+  },
+  {
+   "fold": 4,
+   "acc": 0.809,
+   "macro_f1": 0.488,
+   "binary_acc": 0.882,
+   "sensitivity": 0.962,
+   "specificity": 0.833
+  }
+ ],
+ "confusion": [
+  [
+   420,
+   50,
+   2,
+   0
+  ],
+  [
+   60,
+   115,
+   6,
+   0
+  ],
+  [
+   8,
+   34,
+   20,
+   0
+  ],
+  [
+   0,
+   2,
+   1,
+   2
+  ]
+ ],
+ "limitations": [
+  "Only about 2-3% of training people have moderate dementia (CDR 2), so that class is the least reliable.",
+  "Trained on OASIS scans; images from other scanners or with different preprocessing may give less accurate results.",
+  "Single 2D slices carry less information than a full 3D scan; uploading several consecutive slices is recommended.",
+  "Decision support only - not a diagnostic device.",
+  "Most errors are between neighbouring stages (Very Mild vs Non-Demented, Mild vs Very Mild); Mild is the hardest stage (32% recall)."
+ ],
+ "pooled": {
+  "n_visits": 720,
+  "n_people": 497,
+  "acc": 0.774,
+  "macro_f1": 0.622,
+  "balanced_acc": 0.562,
+  "binary_acc": 0.833,
+  "sensitivity": 0.726,
+  "specificity": 0.89
+ },
+ "screening": [
+  {
+   "threshold": 0.5,
+   "sensitivity": 0.758,
+   "specificity": 0.862
+  },
+  {
+   "threshold": 0.6,
+   "sensitivity": 0.839,
+   "specificity": 0.811
+  },
+  {
+   "threshold": 0.7,
+   "sensitivity": 0.915,
+   "specificity": 0.763
+  }
+ ],
+ "baselines_fold0": [
+  {
+   "model": "Custom CNN (from scratch)",
+   "acc": 0.63,
+   "macro_f1": 0.589,
+   "binary_acc": 0.74
+  },
+  {
+   "model": "EfficientNetB0 (v3 recipe)",
+   "acc": 0.637,
+   "macro_f1": 0.437,
+   "binary_acc": 0.753
+  },
+  {
+   "model": "ConvNeXt-Tiny",
+   "acc": 0.726,
+   "macro_f1": 0.661,
+   "binary_acc": 0.822
+  },
+  {
+   "model": "EfficientNetB3 + attention (v5)",
+   "acc": 0.747,
+   "macro_f1": 0.759,
+   "binary_acc": 0.808
+  },
+  {
+   "model": "EfficientNetB3 (final recipe)",
+   "acc": 0.719,
+   "macro_f1": 0.697,
+   "binary_acc": 0.795
+  }
+ ]
+}

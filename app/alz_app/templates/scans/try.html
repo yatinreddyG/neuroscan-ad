@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "macros.html" import stage, stage_scale %}
+{% block title %}Try a scan{% endblock %}
+{% block head %}{% if result %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endif %}{% endblock %}
+{% block content %}
+{% if not result %}
+<div class="page-head"><div><h1>Try a scan</h1>
+  <div class="sub"><span>No account needed. The result is shown here and not saved.</span></div></div></div>
+{% if not model_ready %}<div class="alert alert-warning">The model file is not installed yet, so analysis is switched off.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" id="scanForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <label class="tray d-block" id="tray" for="slices">
+        <i class="bi bi-images fs-2 d-block mb-2"></i>
+        <span class="big d-block">Drop MRI slices here or choose files</span>
+        <span class="hint d-block">PNG or JPG, axial T1 slices, up to 40 per scan</span>
+        <input class="visually-hidden" type="file" name="slices" id="slices" accept=".png,.jpg,.jpeg" multiple required>
+        <div class="strip" id="strip"></div>
+      </label>
+      <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+        <button class="btn btn-primary btn-lg" {% if not model_ready %}disabled{% endif %} id="submitBtn"><i class="bi bi-cpu"></i> Analyse scan</button>
+        <span class="note" id="count">No files chosen</span>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="panel">
+        <div class="panel-title">For the best result</div>
+        <figure class="example-slice mb-3">
+          <div class="film p-2"><img src="{{ url_for('static', filename='img/hero/hero_slice.jpg') }}" alt="Example of a top-down MRI slice" width="704" height="448"></div>
+          <figcaption class="note mt-2">Example: a top-down (axial) slice through the middle of the brain.</figcaption>
+        </figure>
+        <ul class="mb-0 ps-3">
+          <li class="mb-2">Upload <b>top-down (axial) T1 slices</b> like the example. The nose can point up or to the side; the app turns the slices to the standard view automatically.</li>
+          <li class="mb-2">Upload <b>3 or more consecutive slices</b> from the same scan for a steadier answer.</li>
+          <li>Photos, screenshots and colour images are rejected.</li>
+        </ul>
+      </div>
+      {% if not current_user.is_authenticated %}
+      <div class="panel mt-4">
+        <div class="panel-title">Want to keep your results?</div>
+        <p class="mb-3">With a free account your scans are saved to your record, you can follow changes over time, download PDF reports and get a specialist review.</p>
+        <a class="btn btn-quiet" href="{{ url_for('auth.register') }}">Create an account</a>
+      </div>
+      {% else %}
+      <div class="panel mt-4">
+        <p class="mb-3">You are logged in. Use <b>New scan</b> to save the result to your record.</p>
+        <a class="btn btn-quiet" href="{{ url_for('main.scan_new') }}">Go to New scan</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+{% else %}
+<div class="page-head">
+  <div>
+    <h1>Scan result</h1>
+    <div class="sub"><span>Quick scan, not saved</span><span>{{ result.n_slices }} slice{{ 's' if result.n_slices != 1 }}</span></div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-quiet" href="{{ url_for('main.try_scan') }}"><i class="bi bi-arrow-repeat"></i> Analyse another scan</a>
+  </div>
+</div>
+
+{% if not current_user.is_authenticated %}
+<div class="alert alert-info d-flex flex-wrap align-items-center gap-3">
+  <span class="flex-grow-1"><i class="bi bi-info-circle"></i> This result is not saved. Create a free account to keep your scans, follow changes over time and download PDF reports.</span>
+  <span class="d-flex gap-2 flex-shrink-0">
+    <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Create an account</a>
+    <a class="btn btn-quiet btn-sm" href="{{ url_for('auth.login') }}">Log in</a>
+  </span>
+</div>
+{% endif %}
+{% if result.rotated %}<div class="alert alert-info"><i class="bi bi-arrow-clockwise"></i> The slices were turned 90° to the standard view before analysis.</div>{% endif %}
+{% if result.needs_review %}<div class="alert alert-warning"><i class="bi bi-person-badge"></i> The model is not confident about this scan. A specialist should review it{% if not current_user.is_authenticated %}; with an account it goes to the specialist review queue{% endif %}.</div>{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="note mb-1">Predicted stage</div>
+      <div class="mb-1">{{ stage(result.pred_index, large=true) }} <span class="cdr">CDR {{ ['0', '0.5', '1', '2'][result.pred_index] }}</span></div>
+      <p class="text-muted mb-3">Confidence {{ result.confidence|pct }}. Chance of any dementia {{ result.dementia_probability|pct }}. Based on {{ result.n_slices }} slice{{ 's' if result.n_slices != 1 }}, {{ result.mode }}.</p>
+      {{ stage_scale(result.probs, result.pred_index) }}
+      <p class="note mt-3 mb-0">Bars show the model's probability for each stage; the marker shows where the scan sits on the scale overall.</p>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="film viewer h-100">
+      <div class="layer">
+        <img src="{{ result.slice_url }}" alt="MRI slice" id="sliceImg">
+        <img src="{{ result.gradcam_url }}" alt="Grad-CAM heat map" id="camImg" style="opacity:.75">
+      </div>
+      <label class="visually-hidden" for="camFade">Heat map strength</label>
+      <input type="range" id="camFade" min="0" max="100" value="75" class="mt-3">
+      <div class="ends"><span>MRI slice</span><span>Grad-CAM</span></div>
+      {% set d = result.slices|selectattr('is_default')|first %}
+      {% if d and result.slices|length > 1 %}<div class="view-caption" id="viewCaption" aria-live="polite">Showing slice {{ d.number if d.number is not none else '' }}: {{ CLASSES[d.pred] }}, {{ d.probs[d.pred]|pct }}</div>{% endif %}
+      <div class="film-caption">Warm colours mark the regions that influenced the prediction most. This shows where the network looked; it is not a map of damage.</div>
+    </div>
+  </div>
+</div>
+
+{% with slices = result.slices, n_total = result.n_slices %}{% include "_slice_strip.html" %}{% endwith %}
+{% with g_idx = result.pred_index, g_review = result.needs_review %}{% include "_guidance.html" %}{% endwith %}
+
+<div class="panel mt-4">
+  <div class="panel-title">Hospitals and neurology centres nearby</div>
+  {% include "_hospital_finder.html" %}
+</div>
+<p class="disclaimer">This result comes from an academic decision-support model ({{ model_version }}) and is not a diagnosis. Please consult a neurologist.</p>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if result %}
+<script>
+document.getElementById('camFade').addEventListener('input', e => { document.getElementById('camImg').style.opacity = e.target.value / 100; });
+</script>
+<script src="{{ url_for('static', filename='js/slices.js') }}"></script>
+{% else %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endif %}
+{% endblock %}

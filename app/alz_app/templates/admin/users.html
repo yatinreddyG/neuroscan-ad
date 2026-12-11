@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}User accounts{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>User accounts</h1><div class="sub"><span>{{ users|length }} account{{ 's' if users|length != 1 }}</span></div></div></div>
+<form class="mb-3" method="get" role="search"><div class="input-group">
+  <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Search by name or email" aria-label="Search accounts"><button class="btn btn-quiet">Search</button></div></form>
+<div class="panel"><div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Name</th><th>Role</th><th>Patient ID</th><th>Joined</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td><b>{{ u.name }}</b><div class="note">{{ u.email }}</div></td>
+    <td>{{ 'Administrator' if u.is_admin else 'Patient' }}</td>
+    <td>{% if u.patient %}<a href="{{ url_for('main.patient_detail', pid=u.patient.id) }}">{{ u.patient.patient_code }}</a>{% else %}–{% endif %}</td>
+    <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+    <td>{% if u.is_active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-none">Disabled</span>{% endif %}</td>
+    <td class="text-end">{% if u.id != current_user.id %}
+      <form method="post" action="{{ url_for('main.admin_user_toggle', uid=u.id) }}" class="m-0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-quiet">{{ 'Disable' if u.is_active else 'Enable' }}</button></form>{% else %}<span class="note">You</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

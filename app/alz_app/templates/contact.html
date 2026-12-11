@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Contact</h1>
+  <div class="sub"><span>Reach out to any member of the project team.</span></div></div></div>
+{% set team = [
+  ('Mogali Sri Charan', '23B81A05GY', 'MS', 'sricharanm23@gmail.com', '918-252-4615'),
+  ('Almareddy Sriram Reddy', '23B81A05GZ', 'AS', 'sriramreddy892@gmail.com', '897-760-5832'),
+  ('Gujjula Yatin Reddy', '23B81A05HE', 'GY', 'yatinreddy20@gmail.com', '939-058-7894'),
+] %}
+<div class="row g-4">
+  {% for name, roll, initials, email, phone in team %}
+  <div class="col-md-6 col-lg-4">
+    <div class="panel h-100 contact-card">
+      <div class="avatar" aria-hidden="true">{{ initials }}</div>
+      <h2 class="h5 mb-1">{{ name }}</h2>
+      <div class="note mb-3">{{ roll }}</div>
+      <a class="line" href="mailto:{{ email }}"><i class="bi bi-envelope-fill" aria-hidden="true"></i>{{ email }}</a>
+      <a class="line" href="tel:+91{{ phone|replace('-', '') }}"><i class="bi bi-telephone-fill" aria-hidden="true"></i>{{ phone }}</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="alert alert-info mt-4">For medical concerns, please see a neurologist. <a href="{{ url_for('main.hospitals_page') }}">Find hospitals near you</a>.</div>
+{% endblock %}

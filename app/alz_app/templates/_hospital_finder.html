@@ -1,0 +1,27 @@
+<div class="hospital-finder">
+  <form class="row g-2 mb-3 hf-form">
+    <div class="col-lg-5 col-md-12"><div class="hf-field">
+      <label class="visually-hidden" for="hfq">Area</label>
+      <input class="form-control hf-q" id="hfq" placeholder="Start typing an area, e.g. Manikonda" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hfSuggest" aria-autocomplete="list" value="{{ q or (scan.patient.address if scan and scan.patient.address else '') }}">
+      <ul class="hf-suggest" id="hfSuggest" role="listbox" hidden></ul>
+    </div></div>
+    <div class="col-6 col-lg-2"><label class="visually-hidden" for="hfr">Distance</label><select class="form-select hf-radius" id="hfr"><option value="5000">Within 5 km</option><option value="10000" selected>Within 10 km</option><option value="20000">Within 20 km</option><option value="40000">Within 40 km</option></select></div>
+    <div class="col-6 col-lg-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-search"></i> Search</button></div>
+    <div class="col-12 col-lg-3"><button class="btn btn-quiet w-100 hf-me" type="button"><i class="bi bi-crosshair"></i> Use my location</button></div>
+  </form>
+  <div class="hf-status note mb-2" role="status"></div>
+  <div class="row g-4">
+    <div class="col-lg-7"><div class="hf-map"></div>
+      <div class="note mt-2">Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a>. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</div></div>
+    <div class="col-lg-5">
+      <div class="hf-tabs" role="tablist">
+        <button class="active hf-tab" data-list="specialist" type="button" role="tab"><span class="dot" style="background:#1D5C47"></span>Neurology and memory <span class="hf-n-specialist">0</span></button>
+        <button class="hf-tab" data-list="general" type="button" role="tab"><span class="dot" style="background:#1565C0"></span>Hospitals <span class="hf-n-general">0</span></button>
+      </div>
+      <div class="hf-list"><div class="empty"><i class="bi bi-geo-alt"></i>Search an area or use your location.</div></div>
+    </div>
+  </div>
+  <p class="note mt-3 mb-0">"Neurology and memory" lists places whose name or category mentions neurology, brain, memory, dementia, geriatrics or psychiatry. Listings come from OpenStreetMap and may be incomplete, so call ahead to confirm services.</p>
+</div>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/hospitals.js') }}"></script>

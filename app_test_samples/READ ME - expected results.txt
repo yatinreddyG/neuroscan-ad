@@ -1,0 +1,30 @@
+NeuroScan AD - demo slices
+==========================
+
+Each folder holds 5 neighbouring MRI slices (layers 126-134) of ONE person.
+Upload all 5 files of a folder together in one scan. Never mix two folders.
+
+Expected results with the final model (all 5 slices uploaded):
+
+OASIS-1
+  1 Non-Demented - OAS1_0001   ->  Non-Demented   about 91%
+  2 Very Mild    - OAS1_0003   ->  Very Mild      about 82%
+  3 Mild         - OAS1_0028   ->  Mild           about 91%
+  4 Moderate     - OAS1_0308   ->  Moderate       about 79%
+
+OASIS-2
+  1 Non-Demented - OAS2_0001   ->  Non-Demented   about 96%
+  2 Very Mild    - OAS2_0002   ->  Very Mild      about 98%
+  3 Mild         - OAS2_0007   ->  Mild           about 65%
+  4 Moderate     - OAS2_0087   ->  Moderate       about 96%
+
+To show the "needs doctor review" feature:
+  upload only OASIS-1 / 2 Very Mild / ..._130.jpg (one file)
+  ->  Very Mild about 57%, marked for review.
+
+Always upload all 5 files for OASIS-2 / 3 Mild: its _130 slice on its own is called Very Mild.
+
+These people were part of the final model's training data, so this demo shows that the app works.
+Accuracy on new people (5-fold cross-validation): 77.4% for 4 stages, 83.3% healthy vs dementia.
+
+OASIS data may not be shared publicly: keep this folder off GitHub.

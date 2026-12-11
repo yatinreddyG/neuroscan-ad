@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}MRI screening for Alzheimer's disease{% endblock %}
+{% block content %}
+{% set pooled = info.pooled or {} %}
+{% set acc = pooled.acc or 0.774 %}
+{% set binary = pooled.binary_acc or 0.833 %}
+{% set people = pooled.n_people or info.n_subjects or 497 %}
+{% set visits = pooled.n_visits or 720 %}
+{% macro mini(i) %}<span class="mini m{{ i }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{% endmacro %}
+
+<section class="home-hero">
+  <div>
+    <span class="pill-label"><i class="bi bi-shield-check"></i> MRI-based Alzheimer's screening</span>
+    <h1>Early signs of Alzheimer's, <span>read from an MRI scan.</span></h1>
+    <p class="lede">NeuroScan AD sorts a brain MRI into four stages of Alzheimer's disease, shows where the network looked, and keeps every scan so changes can be followed over time.</p>
+    <div class="actions">
+      {% if current_user.is_authenticated %}
+        <a class="btn btn-primary btn-lg" href="{{ url_for('main.scan_new') }}"><i class="bi bi-upload"></i> New scan</a>
+        <a class="btn btn-outline-ink btn-lg" href="{{ url_for('main.dashboard') }}">Go to dashboard</a>
+      {% else %}
+        <a class="btn btn-primary btn-lg" href="{{ url_for('main.try_scan') }}"><i class="bi bi-upload"></i> Try a scan</a>
+        <a class="btn btn-outline-ink btn-lg" href="{{ url_for('auth.register') }}">Create an account</a>
+      {% endif %}
+    </div>
+    {% if not current_user.is_authenticated %}<p class="small-note"><i class="bi bi-lock"></i> No account needed to try. Guest results are never saved.</p>{% endif %}
+    {% if not model_ready %}<p class="small-note"><i class="bi bi-exclamation-circle"></i> The model file is not installed yet, so analysis is switched off.</p>{% endif %}
+  </div>
+  <div class="hero-visual">
+    <div class="hero-film"><img src="{{ url_for('static', filename='img/hero/hero_cam.jpg') }}" alt="An axial MRI slice with the model's Grad-CAM heat map over it" width="704" height="448"></div>
+    <div class="float float-result">
+      <div class="lbl">Predicted stage</div>
+      <div class="name">{{ mini(2) }}Mild Dementia</div>
+      <div class="bar" aria-hidden="true"><i class="s0-fill" style="width:4%"></i><i class="s1-fill" style="width:5%"></i><i class="s2-fill" style="width:90.7%"></i><i class="s3-fill" style="width:.3%"></i></div>
+      <div class="lbl mt-1">Confidence <b>90.7%</b></div>
+    </div>
+    <div class="float float-data"><span class="ico"><i class="bi bi-people"></i></span><div><b>{{ people }} people</b><div class="lbl">43,431 MRI images</div></div></div>
+    <div class="float float-cam"><span class="ico"><i class="bi bi-fire"></i></span><div><b>Grad-CAM</b><div class="lbl">Warm areas show where the model looked</div></div></div>
+  </div>
+</section>
+
+<section class="home-sec">
+  <div class="sec-head">
+    <div><span class="pill-label"><i class="bi bi-bar-chart-steps"></i> Clinical Dementia Rating</span><h2>Four stages, one scale</h2></div>
+    <p>Each result is placed on the CDR scale that clinicians use. The model learned it from {{ visits }} rated visits in the OASIS studies.</p>
+  </div>
+  <div class="stage-cards">
+    {% for i, cdr, text in [(0, '0', 'Normal memory and everyday life.'), (1, '0.5', 'Slight, steady forgetfulness; still independent.'), (2, '1', 'Memory loss that gets in the way of daily tasks.'), (3, '2', 'Severe memory loss; help needed every day.')] %}
+    <div class="stage-card sc{{ i }}">
+      <div class="badge-c">{{ mini(i) }}</div>
+      <div class="cdr-l">CDR {{ cdr }}</div>
+      <h3>{{ SHORT[i] }}</h3>
+      <p>{{ text }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="home-sec home-explain">
+  <div class="strip-panel">
+    <img class="main" src="{{ url_for('static', filename='img/hero/strip_s2.jpg') }}" alt="Slice 130 with its own heat map" width="704" height="448" id="homeStripMain">
+    <div class="thumbs">
+      {% for n, p in [(126, 1), (128, 2), (130, 2), (132, 2), (134, 2)] %}
+      <button type="button" class="{{ 'on' if loop.index0 == 2 }}" data-src="{{ url_for('static', filename='img/hero/strip_s' ~ loop.index0 ~ '.jpg') }}" aria-label="Slice {{ n }}: {{ SHORT[p] }}">
+        <img src="{{ url_for('static', filename='img/hero/strip_s' ~ loop.index0 ~ '.jpg') }}" alt="" width="704" height="448">
+        <span>{{ n }} {{ mini(p) }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="caption"><span>4 slices point to Mild, 1 to Very Mild</span><span>Average: Mild</span></div>
+  </div>
+  <div>
+    <span class="pill-label"><i class="bi bi-eye"></i> Explainable results</span>
+    <h2>Every result shows its reasoning</h2>
+    <p class="lede-sm">Upload a few slices from one scan. Each slice is read on its own, the answers are averaged, and a heat map shows which parts of the brain drove the decision.</p>
+    <ul class="ticks">
+      <li><i class="bi bi-check-circle-fill"></i> Grad-CAM heat map for every slice</li>
+      <li><i class="bi bi-check-circle-fill"></i> Plain-language meaning and next steps</li>
+      <li><i class="bi bi-check-circle-fill"></i> Unsure results flagged for a specialist</li>
+    </ul>
+    <a class="btn btn-primary" href="{{ url_for('main.model_info_page') }}"><i class="bi bi-cpu"></i> How the model works</a>
+  </div>
+</section>
+
+<div class="stats-band">
+  <div class="stat"><span class="ico"><i class="bi bi-bullseye"></i></span><div><b>{{ acc|pct }}</b><span>4-stage accuracy on unseen people</span></div></div>
+  <div class="stat"><span class="ico"><i class="bi bi-heart-pulse"></i></span><div><b>{{ binary|pct }}</b><span>dementia vs no dementia</span></div></div>
+  <div class="stat"><span class="ico"><i class="bi bi-people"></i></span><div><b>{{ people }}</b><span>people, {{ visits }} clinic visits</span></div></div>
+  <div class="stat"><span class="ico"><i class="bi bi-images"></i></span><div><b>43,431</b><span>MRI slices used in training</span></div></div>
+</div>
+<p class="stats-note">Every figure comes from 5-fold cross-validation split by person, so nobody's scans were in both training and testing. <a href="{{ url_for('main.model_info_page') }}">Full results and limitations</a></p>
+
+<section class="home-sec home-features">
+  <div>
+    <span class="pill-label"><i class="bi bi-grid"></i> For patients and specialists</span>
+    <h2>More than a single prediction</h2>
+    <p class="lede-sm">With a free account every scan joins the patient's record, so specialists can review results and families can follow changes over time.</p>
+  </div>
+  <div class="fgrid">
+    <div class="fcard"><div class="ico"><i class="bi bi-graph-up"></i></div><h3>Progress over time</h3><p>A timeline of every scan, with an alert when the stage gets worse.</p></div>
+    <div class="fcard"><div class="ico"><i class="bi bi-file-earmark-medical"></i></div><h3>PDF reports</h3><p>A printable report with the stage, heat map and next steps.</p></div>
+    <div class="fcard"><div class="ico"><i class="bi bi-person-badge"></i></div><h3>Specialist review</h3><p>Low-confidence scans go to a review queue for an expert to confirm or correct.</p></div>
+    <div class="fcard"><div class="ico"><i class="bi bi-geo-alt"></i></div><h3>Hospitals nearby</h3><p>Neurology and memory clinics near any place, shown on a map.</p></div>
+  </div>
+</section>
+
+<div class="cta-band">
+  <div><h2>Try it with your own MRI slices</h2><p>Results in about a second. Nothing is stored unless you create an account.</p></div>
+  <a class="btn btn-light btn-lg" href="{{ url_for('main.scan_new') if current_user.is_authenticated else url_for('main.try_scan') }}"><i class="bi bi-upload"></i> {{ 'New scan' if current_user.is_authenticated else 'Try a scan' }}</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {   // choose a slice in the example strip
+  const main = document.getElementById('homeStripMain'), btns = [...document.querySelectorAll('.strip-panel .thumbs button')];
+  btns.forEach(b => b.addEventListener('click', () => { main.src = b.dataset.src; btns.forEach(x => x.classList.toggle('on', x === b)); }));
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,115 @@
+{
+  "version": "v4_25d",
+  "model": "efficientnet_b3",
+  "fold": 3,
+  "best_val_macro_f1": 0.6382705493644828,
+  "train_images": 31248,
+  "test_images": 4464,
+  "test_sessions": 144,
+  "test_people": 99,
+  "slice_level": {
+    "accuracy": 0.77665770609319,
+    "balanced_accuracy": 0.47077631150211796,
+    "macro_f1": 0.4820845998885646,
+    "per_class_recall": {
+      "Non Demented": 0.9247,
+      "Very mild Dementia": 0.5009,
+      "Mild Dementia": 0.4575,
+      "Moderate Dementia": 0.0
+    },
+    "support": {
+      "Non Demented": 2976,
+      "Very mild Dementia": 1116,
+      "Mild Dementia": 341,
+      "Moderate Dementia": 31
+    },
+    "confusion_matrix": [
+      [
+        2752,
+        182,
+        37,
+        5
+      ],
+      [
+        465,
+        559,
+        84,
+        8
+      ],
+      [
+        59,
+        122,
+        156,
+        4
+      ],
+      [
+        0,
+        5,
+        26,
+        0
+      ]
+    ]
+  },
+  "session_level": {
+    "accuracy": 0.8194444444444444,
+    "balanced_accuracy": 0.49905303030303033,
+    "macro_f1": 0.5197183941285575,
+    "per_class_recall": {
+      "Non Demented": 0.9583,
+      "Very mild Dementia": 0.5833,
+      "Mild Dementia": 0.4545,
+      "Moderate Dementia": 0.0
+    },
+    "support": {
+      "Non Demented": 96,
+      "Very mild Dementia": 36,
+      "Mild Dementia": 11,
+      "Moderate Dementia": 1
+    },
+    "confusion_matrix": [
+      [
+        92,
+        4,
+        0,
+        0
+      ],
+      [
+        13,
+        21,
+        2,
+        0
+      ],
+      [
+        2,
+        4,
+        5,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ]
+    ]
+  },
+  "binary_session": {
+    "accuracy": 0.8680555555555556,
+    "balanced_accuracy": 0.8229166666666667,
+    "f1_demented": 0.7764705882352941,
+    "sensitivity": 0.6875,
+    "specificity": 0.9583333333333334
+  },
+  "by_source": {
+    "OASIS-1": {
+      "sessions": 70,
+      "accuracy": 0.8714285714285714,
+      "binary_accuracy": 0.8857142857142857
+    },
+    "OASIS-2": {
+      "sessions": 74,
+      "accuracy": 0.7702702702702703,
+      "binary_accuracy": 0.8513513513513513
+    }
+  }
+}

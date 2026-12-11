@@ -1,0 +1,26 @@
+{# Slice-by-slice viewer. Needs `slices` (list of dicts: slice_url, cam_url, number, pred, probs, is_default) and `n_total`. #}
+{% from "macros.html" import stage %}
+{% if slices and slices|length > 1 %}
+<div class="panel mt-4">
+  <div class="panel-title">Slice by slice</div>
+  {% set ns = namespace(parts=[]) %}
+  {% for i in range(4) %}{% set n = slices|selectattr('pred', 'equalto', i)|list|length %}{% if n %}{% set ns.parts = ns.parts + [(n, i)] %}{% endif %}{% endfor %}
+  <p class="mb-3">
+    {% for n, i in ns.parts|sort(reverse=true) %}{{ n }} {{ 'slice points' if n == 1 else 'slices point' }} to <b>{{ CLASSES[i] }}</b>{{ ', ' if not loop.last else '.' }}{% endfor %}
+    The result above is the average of all {{ n_total }} slices{% if n_total > slices|length %} (showing {{ slices|length }}, evenly spread){% endif %}. Choose a slice to see its own heat map.
+  </p>
+  <div class="slice-strip">
+    {% for s in slices %}
+    {% set conf = s.probs[s.pred] %}
+    <button type="button" class="slice-thumb{{ ' active' if s.is_default }}" aria-pressed="{{ 'true' if s.is_default else 'false' }}"
+            data-slice="{{ s.slice_url }}" data-cam="{{ s.cam_url }}"
+            data-caption="slice {{ s.number if s.number is not none else loop.index }}: {{ CLASSES[s.pred] }}, {{ conf|pct }}">
+      <img src="{{ s.cam_url }}" alt="">
+      <span class="num">Slice {{ s.number if s.number is not none else loop.index }}</span>
+      <span class="probbar" aria-hidden="true">{% for p in s.probs %}<i class="s{{ loop.index0 }}-fill" style="width:{{ '%.1f'|format(p * 100) }}%"></i>{% endfor %}</span>
+      <span class="lab"><span class="stage"><span class="mini m{{ s.pred }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{ SHORT[s.pred] }}</span> <span class="pc">{{ conf|pct }}</span></span>
+    </button>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

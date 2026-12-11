@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros.html" import scan_table, timeline_chart, stage, stage_scale, review_tag %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hello, {{ patient.full_name }}</h1><div class="sub"><span>Patient ID {{ patient.patient_code }}</span>{% if scans %}<span>{{ scans|length }} scan{{ 's' if scans|length != 1 }} on record</span>{% endif %}</div></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('main.scan_new') }}"><i class="bi bi-upload"></i> New scan</a></div>
+</div>
+{% if alert %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ alert }}</div>{% endif %}
+
+{% if scans %}
+{% set last = scans[0] %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-title">Latest result <small>{{ last.created_at.strftime('%d %b %Y') }}</small></div>
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3">{{ stage(last.final_index, large=true) }} {{ review_tag(last) }}</div>
+      {{ stage_scale(last.probs, last.pred_index) }}
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-quiet" href="{{ url_for('main.scan_detail', sid=last.id) }}">View details</a>
+        <a class="btn btn-quiet" href="{{ url_for('main.scan_report', sid=last.id) }}"><i class="bi bi-file-earmark-pdf"></i> Download report</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="film h-100 d-flex flex-column justify-content-center">
+      <img src="{{ url_for('main.media', sid=last.id, kind='gradcam') }}" alt="Grad-CAM heat map of the latest scan">
+      <div class="film-caption">Regions the model relied on in the latest scan</div>
+    </div>
+  </div>
+</div>
+{% if scans|length >= 2 %}
+<div class="panel mb-4"><div class="panel-title">How the results have changed <small>select a point to open that scan</small></div>{{ timeline_chart(timeline) }}</div>
+{% endif %}
+{% endif %}
+
+<div class="panel"><div class="panel-title">Scan history{% if scans|length >= 2 %} <small><a href="{{ url_for('main.compare', pid=patient.id) }}">Compare two scans</a></small>{% endif %}</div>{{ scan_table(scans, empty_action=url_for('main.scan_new')) }}</div>
+
+<div class="panel"><div class="panel-title">Need a specialist?</div>
+  <p class="mb-2">Find hospitals and neurology or memory clinics near you.</p>
+  <a class="btn btn-quiet" href="{{ url_for('main.hospitals_page') }}"><i class="bi bi-geo-alt"></i> Find hospitals</a>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>{% endblock %}

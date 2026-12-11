@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit details' if patient else 'Add patient' }}{% endblock %}
+{% set v = patient %}
+{% block content %}
+<div class="page-head"><div><h1>{% if patient %}Edit details{% else %}Add a patient{% endif %}</h1>
+  {% if patient %}<div class="sub"><span>{{ patient.full_name }}</span><span>{{ patient.patient_code }}</span></div>{% else %}<div class="sub"><span>For patients without their own login, such as walk-in visits</span></div>{% endif %}</div></div>
+<div class="panel" style="max-width:760px">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label class="form-label" for="full_name">Full name</label><input class="form-control" id="full_name" name="full_name" required value="{{ form.full_name or (v.full_name if v else '') }}"></div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><label class="form-label" for="age">Age</label><input class="form-control" id="age" name="age" inputmode="numeric" value="{{ form.age or (v.age if v and v.age else '') }}"></div>
+      <div class="col-md-4"><label class="form-label" for="sex">Sex</label>
+        {% set cur = form.sex or (v.sex if v else '') %}
+        <select class="form-select" id="sex" name="sex"><option value="">Not stated</option>{% for s in ['Male','Female','Other'] %}<option {% if cur == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="col-md-5"><label class="form-label" for="phone">Phone</label><input class="form-control" id="phone" name="phone" value="{{ form.phone or (v.phone if v and v.phone else '') }}"></div>
+    </div>
+    <div class="mb-3"><label class="form-label" for="address">Area or address</label><input class="form-control" id="address" name="address" value="{{ form.address or (v.address if v and v.address else '') }}">
+      <div class="form-text">Used to suggest nearby hospitals, e.g. "LB Nagar, Hyderabad".</div></div>
+    {% if current_user.is_admin %}
+    <div class="mb-3"><label class="form-label" for="medical_notes">Clinical notes <span class="text-muted fw-normal">(visible to administrators only)</span></label><textarea class="form-control" id="medical_notes" name="medical_notes" rows="3">{{ form.medical_notes or (v.medical_notes if v and v.medical_notes else '') }}</textarea></div>
+    {% endif %}
+    <div class="d-flex gap-2 mt-4">
+      <button class="btn btn-primary">{{ 'Save changes' if patient else 'Add patient' }}</button>
+      <a class="btn btn-quiet" href="{{ url_for('main.patient_detail', pid=patient.id) if patient else url_for('main.patients') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

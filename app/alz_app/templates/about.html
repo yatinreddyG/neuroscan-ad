@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}About the project{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>About the project</h1><div class="sub"><span>Major project, Department of CSE, CVR College of Engineering, IV Year Section H, 2026–27</span></div></div></div>
+<p class="lead" style="max-width:70ch">{{ APP_NAME }} classifies MRI brain scans into four stages of Alzheimer's disease with a convolutional neural network, explains each result with Grad-CAM and keeps a record of every patient's scans over time.</p>
+<div class="row g-4 mt-1">
+  <div class="col-lg-7"><div class="panel h-100">
+    <div class="panel-title">The four stages</div>
+    <p>Stages follow the Clinical Dementia Rating (CDR) given to each person in the OASIS studies.</p>
+    <dl class="kv">
+      {% for c, d in [('No dementia', 'normal memory and daily function'), ('Very mild', 'slight, consistent forgetfulness'), ('Mild', 'memory loss that affects daily activities'), ('Moderate', 'severe memory loss; needs help with daily life')] %}
+      <dt><span class="stage"><span class="mini m{{ loop.index0 }}"><i></i><i></i><i></i><i></i></span>CDR {{ ['0', '0.5', '1', '2'][loop.index0] }}</span></dt><dd><b>{{ c }}</b>: {{ d }}</dd>
+      {% endfor %}
+    </dl>
+  </div></div>
+  <div class="col-lg-5"><div class="panel h-100">
+    <div class="panel-title">Team</div>
+    <ul class="list-unstyled mb-0">
+      <li class="mb-2"><b>Mogali Sri Charan</b><div class="note">23B81A05GY</div></li>
+      <li class="mb-2"><b>Almareddy Sriram Reddy</b><div class="note">23B81A05GZ</div></li>
+      <li><b>Gujjula Yatin Reddy</b><div class="note">23B81A05HE</div></li>
+    </ul>
+  </div></div>
+</div>
+<div class="panel mt-4">
+  <div class="panel-title">Built with</div>
+  <p class="mb-0">Python, TensorFlow and Keras, OpenCV, NumPy, Pandas, Flask, SQLite, ReportLab, Chart.js, Leaflet and Geoapify. Headings are set in Bricolage Grotesque and body text in Atkinson Hyperlegible, a typeface designed by the Braille Institute to be easy to read for people with low vision.</p>
+</div>
+<p class="disclaimer">This system is a research and education tool. It does not replace diagnosis by a qualified clinician. See <a href="{{ url_for('main.model_info_page') }}">About the model</a> for results and limitations.</p>
+{% endblock %}

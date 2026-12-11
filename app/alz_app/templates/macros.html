@@ -1,0 +1,95 @@
+{% set CDR = ['0', '0.5', '1', '2'] %}
+
+{% macro stage(idx, large=false) -%}
+<span class="stage {{ 'stage-lg' if large }}"><span class="mini m{{ idx }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{ CLASSES[idx] }}</span>
+{%- endmacro %}
+
+{# The CDR ruler: probability bars sit inside the four stages; the marker shows the expected position on the scale. #}
+{% macro stage_scale(probs, pred, animate=true) -%}
+{% set ns = namespace(pos=0) %}
+{% for p in probs %}{% set ns.pos = ns.pos + p * (12.5 + 25 * loop.index0) %}{% endfor %}
+<div class="scale" role="img" aria-label="Probabilities: {% for c in CLASSES %}{{ c }} {{ probs[loop.index0]|pct }}{{ ', ' if not loop.last }}{% endfor %}">
+  <div class="scale-marker {{ 'animate' if animate }}" style="left: {{ '%.1f'|format(ns.pos) }}%" title="Position on the scale"></div>
+  <div class="scale-bars">
+    {% for p in probs %}
+    <div class="seg {{ 'is-pred' if loop.index0 == pred }}"><span class="fill s{{ loop.index0 }}-fill" style="height: {{ [p * 100, 3]|max }}%"></span><span class="pct">{{ p|pct(0) }}</span></div>
+    {% endfor %}
+  </div>
+  <div class="scale-axis">
+    {% for c in SHORT %}<div class="tick s{{ loop.index0 }}-line"><b>CDR {{ CDR[loop.index0] }}</b><span>{{ c }}</span></div>{% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro prob_list(probs, highlight) -%}
+<ul class="probs">
+{% for c in CLASSES %}
+  <li><span class="{{ 'fw-bold' if loop.index0 == highlight }}">{{ c }}</span><span class="fw-semibold">{{ probs[loop.index0]|pct }}</span>
+    <span class="bar"><span class="s{{ loop.index0 }}-fill" style="width: {{ (probs[loop.index0] * 100)|round(1) }}%"></span></span></li>
+{% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro review_tag(scan) -%}
+{% if scan.review_status == 'confirmed' %}<span class="tag tag-ok"><i class="bi bi-check2"></i>Confirmed</span>
+{% elif scan.review_status == 'corrected' %}<span class="tag tag-fixed"><i class="bi bi-pencil"></i>Corrected</span>
+{% elif scan.needs_review %}<span class="tag tag-review"><i class="bi bi-exclamation-circle"></i>Needs specialist review</span>
+{% else %}<span class="tag tag-none">Not reviewed</span>{% endif %}
+{%- endmacro %}
+
+{% macro scan_table(scans, show_patient=false, empty_action=none) -%}
+{% if scans %}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+  <thead><tr><th>Date</th>{% if show_patient %}<th>Patient</th>{% endif %}<th>Result</th><th>Confidence</th><th>Slices</th><th>Review</th><th><span class="visually-hidden">Open</span></th></tr></thead>
+  <tbody>
+  {% for s in scans %}
+    <tr>
+      <td><a class="row-link" href="{{ url_for('main.scan_detail', sid=s.id) }}">{{ s.created_at.strftime('%d %b %Y') }}</a><div class="note">{{ s.created_at.strftime('%H:%M') }} UTC</div></td>
+      {% if show_patient %}<td><a href="{{ url_for('main.patient_detail', pid=s.patient.id) }}">{{ s.patient.full_name }}</a><div class="note">{{ s.patient.patient_code }}</div></td>{% endif %}
+      <td>{{ stage(s.final_index) }}</td>
+      <td>{{ s.confidence|pct }}</td>
+      <td>{{ s.n_slices }}</td>
+      <td>{{ review_tag(s) }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-quiet" href="{{ url_for('main.scan_detail', sid=s.id) }}">Open</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty"><i class="bi bi-file-earmark-medical"></i>No scans yet.{% if empty_action %}<div class="mt-3"><a class="btn btn-primary" href="{{ empty_action }}">Analyse the first scan</a></div>{% endif %}</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro timeline_chart(timeline, canvas_id='timeline') -%}
+<div style="position:relative;height:280px"><canvas id="{{ canvas_id }}"></canvas></div>
+<script>
+window.addEventListener('load', () => {
+  const t = {{ timeline|tojson }}, names = {{ SHORT|tojson }};
+  let chart;
+  function draw() {
+    if (chart) chart.destroy();
+    const ink = cssVar('--ink'), muted = cssVar('--muted'), line = cssVar('--line'), cols = stageColours(), prim = cssVar('--primary');
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.color = muted;
+    chart = new Chart(document.getElementById('{{ canvas_id }}'), {
+      type: 'line',
+      data: { labels: t.labels, datasets: [
+        { label: 'Stage', data: t.stage, yAxisID: 'y', stepped: 'before', borderColor: ink, borderWidth: 2,
+          pointRadius: 7, pointHoverRadius: 9, pointBackgroundColor: t.stage.map(s => cols[s]), pointBorderColor: cssVar('--surface'), pointBorderWidth: 2 },
+        { label: 'Chance of any dementia (%)', data: t.dementia, yAxisID: 'y1', borderColor: prim, borderDash: [5, 4], borderWidth: 2, pointRadius: 3, pointBackgroundColor: prim }
+      ]},
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        onClick: (e, els) => { if (els.length) location.href = '/scans/' + t.ids[els[0].index]; },
+        scales: {
+          y: { min: -0.3, max: 3.3, grid: { color: line }, ticks: { stepSize: 1, callback: v => Number.isInteger(v) ? names[v] : '' } },
+          y1: { position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } },
+          x: { grid: { display: false } } },
+        plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8 } },
+          tooltip: { callbacks: { label: c => c.datasetIndex === 0 ? 'Stage: ' + names[c.raw] : 'Chance of any dementia: ' + c.raw + '%' } } } }
+    });
+  }
+  draw(); window.addEventListener('themechange', draw);
+});
+</script>
+{%- endmacro %}

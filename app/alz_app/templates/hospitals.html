@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Find hospitals{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Find hospitals and neurology centres</h1><div class="sub"><span>Search an area or use your current location</span></div></div></div>
+{% if not configured %}<div class="alert alert-warning">The hospital finder is not set up yet. Add GEOAPIFY_API_KEY to the .env file and restart the app.</div>{% endif %}
+{% set scan = none %}
+<div class="panel">{% include "_hospital_finder.html" %}</div>
+{% endblock %}

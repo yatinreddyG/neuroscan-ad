@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import scan_table %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Admin dashboard</h1><div class="sub"><span>Overview of patients, scans and reviews</span></div></div>
+  <div class="actions">
+    <a class="btn btn-quiet" href="{{ url_for('main.export_csv') }}"><i class="bi bi-download"></i> Export CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('main.scan_new') }}"><i class="bi bi-upload"></i> New scan</a>
+  </div>
+</div>
+{% if not model_ready %}<div class="alert alert-warning">Model file not found at model/model.keras, so analysis is switched off.</div>{% endif %}
+<div class="figures">
+  <a class="figure" href="{{ url_for('main.patients') }}"><div class="v">{{ stats.patients }}</div><div class="l">Patients</div></a>
+  <div class="figure"><div class="v">{{ stats.scans }}</div><div class="l">Scans analysed</div></div>
+  <a class="figure" href="{{ url_for('main.admin_users') }}"><div class="v">{{ stats.users }}</div><div class="l">Patient accounts</div></a>
+  <a class="figure" href="{{ url_for('main.review_queue') }}"><div class="v" style="{{ 'color:var(--s2)' if stats.review }}">{{ stats.review }}</div><div class="l">Waiting for specialist review</div></a>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-lg-5"><div class="panel h-100">
+    <div class="panel-title">Patients by latest result</div>
+    {% set total = stage_counts|sum %}
+    {% if total %}
+    <div class="d-flex rounded overflow-hidden mb-3" style="height:14px">
+      {% for n in stage_counts %}{% if n %}<div class="s{{ loop.index0 }}-fill" style="width: {{ 100 * n / total }}%" title="{{ CLASSES[loop.index0] }}: {{ n }}"></div>{% endif %}{% endfor %}
+    </div>
+    <ul class="list-unstyled mb-0">
+      {% for n in stage_counts %}
+      <li class="d-flex justify-content-between align-items-center py-2 {{ 'border-bottom' if not loop.last }}">
+        <span class="stage"><span class="mini m{{ loop.index0 }}"><i></i><i></i><i></i><i></i></span>{{ CLASSES[loop.index0] }}</span>
+        <span><b>{{ n }}</b> <span class="note">{{ (100 * n / total)|round|int }}%</span></span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty"><i class="bi bi-pie-chart"></i>No scans yet.</div>{% endif %}
+  </div></div>
+  <div class="col-lg-7"><div class="panel h-100">
+    <div class="panel-title">Scans per day <small>last 30 days with activity</small></div>
+    {% if per_day.labels %}<div style="position:relative;height:260px"><canvas id="dayChart"></canvas></div>{% else %}<div class="empty"><i class="bi bi-bar-chart"></i>No scans yet.</div>{% endif %}
+  </div></div>
+</div>
+<div class="panel"><div class="panel-title">Recent scans <small><a href="{{ url_for('main.review_queue') }}">Open review queue</a></small></div>{{ scan_table(recent, show_patient=true) }}</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+<script>
+(function () {
+  const el = document.getElementById('dayChart'); if (!el) return;
+  const d = {{ per_day|tojson }}; let chart;
+  function draw() {
+    if (chart) chart.destroy();
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.color = cssVar('--muted');
+    chart = new Chart(el, { type: 'bar', data: { labels: d.labels, datasets: [{ label: 'Scans', data: d.counts, backgroundColor: cssVar('--primary'), borderRadius: 4, maxBarThickness: 36 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: cssVar('--line') } }, x: { grid: { display: false } } } } });
+  }
+  draw(); window.addEventListener('themechange', draw);
+})();
+</script>
+{% endblock %}

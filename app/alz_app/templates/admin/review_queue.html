@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "macros.html" import scan_table %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Review queue</h1><div class="sub"><span>Scans not yet reviewed. Low-confidence results come first.</span></div></div></div>
+<div class="panel">{{ scan_table(scans, show_patient=true) }}</div>
+{% endblock %}

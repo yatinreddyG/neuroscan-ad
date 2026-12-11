@@ -1,0 +1,15 @@
+{
+  "about": "Team admin logins for NeuroScan AD. Passwords are stored only as one-way scrypt hashes. Manage with: flask --app run add-team-admin / remove-team-admin",
+  "admins": [
+    {
+      "email": "sricharanm23@gmail.com",
+      "name": "sricharan",
+      "password_hash": "scrypt:32768:8:1$wPjrITCfX3ph0tSS$5e0a40343954f1b017d0c549b2a089232ec90db1c8a6aff9606c3b3738ff89975944e2d97f3a75755bd4121854e20e27a175c121a8fdf1252705253952c441eb"
+    },
+    {
+      "email": "sriramreddy892@gmail.com",
+      "name": "sriram",
+      "password_hash": "scrypt:32768:8:1$2aYRZl8jNo7sYvaV$ea106eb4a71e47f2c8054a89d87a4cf93598f25246a699b95912898c241e96bb6c49e59fcd859050e4aec33d822d106219ecb32989237d0ffca3b293841fc823"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="auth">
+  {% set side_title = "Keep a record of every scan over time." %}
+  {% set side_text = "You get a patient ID, a history of results, a progression chart and a PDF report for each scan." %}
+  {% include "auth/_side.html" %}
+  <div class="auth-form">
+    <form method="post">
+      <h1 class="h2 mb-1">Create a patient account</h1>
+      <p class="text-muted mb-4">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label" for="full_name">Full name</label><input class="form-control" id="full_name" name="full_name" autocomplete="name" required value="{{ form.full_name or '' }}"></div>
+      <div class="row g-3 mb-3">
+        <div class="col-4"><label class="form-label" for="age">Age</label><input class="form-control" id="age" name="age" inputmode="numeric" value="{{ form.age or '' }}"></div>
+        <div class="col-8"><label class="form-label" for="sex">Sex</label>
+          <select class="form-select" id="sex" name="sex"><option value="">Prefer not to say</option>{% for s in ['Male','Female','Other'] %}<option {% if form.sex == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="mb-3"><label class="form-label" for="phone">Phone <span class="text-muted fw-normal">(optional)</span></label><input class="form-control" id="phone" name="phone" autocomplete="tel" value="{{ form.phone or '' }}"></div>
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" autocomplete="email" required value="{{ form.email or '' }}"></div>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6"><label class="form-label" for="password">Password</label><input class="form-control" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required><div class="form-text">At least 8 characters</div></div>
+        <div class="col-sm-6"><label class="form-label" for="confirm">Repeat password</label><input class="form-control" id="confirm" type="password" name="confirm" minlength="8" autocomplete="new-password" required></div>
+      </div>
+      <button class="btn btn-primary btn-lg w-100">Create account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

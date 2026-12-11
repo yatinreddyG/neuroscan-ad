@@ -1,0 +1,165 @@
+{
+  "version": "v5_mil",
+  "model": "efficientnet_b3",
+  "fold": 2,
+  "best_val_macro_f1": 0.6818603024739924,
+  "k_train": 8,
+  "train_scans": 974,
+  "test_sessions": 150,
+  "test_people": 100,
+  "session_level": {
+    "accuracy": 0.72,
+    "balanced_accuracy": 0.46226296226296226,
+    "macro_f1": 0.45232371794871795,
+    "per_class_recall": {
+      "Non Demented": 0.7576,
+      "Very mild Dementia": 0.7838,
+      "Mild Dementia": 0.3077,
+      "Moderate Dementia": 0.0
+    },
+    "support": {
+      "Non Demented": 99,
+      "Very mild Dementia": 37,
+      "Mild Dementia": 13,
+      "Moderate Dementia": 1
+    },
+    "confusion_matrix": [
+      [
+        75,
+        21,
+        3,
+        0
+      ],
+      [
+        7,
+        29,
+        1,
+        0
+      ],
+      [
+        0,
+        9,
+        4,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "session_level_slice_mean": {
+    "accuracy": 0.6866666666666666,
+    "balanced_accuracy": 0.6846374346374346,
+    "macro_f1": 0.6675066312997348,
+    "per_class_recall": {
+      "Non Demented": 0.697,
+      "Very mild Dementia": 0.8108,
+      "Mild Dementia": 0.2308,
+      "Moderate Dementia": 1.0
+    },
+    "support": {
+      "Non Demented": 99,
+      "Very mild Dementia": 37,
+      "Mild Dementia": 13,
+      "Moderate Dementia": 1
+    },
+    "confusion_matrix": [
+      [
+        69,
+        27,
+        3,
+        0
+      ],
+      [
+        6,
+        30,
+        1,
+        0
+      ],
+      [
+        0,
+        10,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "slice_level_slice_head": {
+    "accuracy": 0.6477419354838709,
+    "balanced_accuracy": 0.5464076754399335,
+    "macro_f1": 0.5274014596744163,
+    "per_class_recall": {
+      "Non Demented": 0.696,
+      "Very mild Dementia": 0.6286,
+      "Mild Dementia": 0.3449,
+      "Moderate Dementia": 0.5161
+    },
+    "support": {
+      "Non Demented": 3069,
+      "Very mild Dementia": 1147,
+      "Mild Dementia": 403,
+      "Moderate Dementia": 31
+    },
+    "confusion_matrix": [
+      [
+        2136,
+        778,
+        151,
+        4
+      ],
+      [
+        320,
+        721,
+        102,
+        4
+      ],
+      [
+        33,
+        221,
+        139,
+        10
+      ],
+      [
+        6,
+        3,
+        6,
+        16
+      ]
+    ]
+  },
+  "binary_session": {
+    "accuracy": 0.7866666666666666,
+    "balanced_accuracy": 0.8003565062388591,
+    "f1_demented": 0.7288135593220338,
+    "sensitivity": 0.8431372549019608,
+    "specificity": 0.7575757575757576
+  },
+  "binary_session_slice_mean": {
+    "accuracy": 0.76,
+    "balanced_accuracy": 0.7896613190730838,
+    "f1_demented": 0.7142857142857143,
+    "sensitivity": 0.8823529411764706,
+    "specificity": 0.696969696969697
+  },
+  "by_source": {
+    "OASIS-1": {
+      "sessions": 68,
+      "accuracy": 0.8676470588235294,
+      "binary_accuracy": 0.8823529411764706
+    },
+    "OASIS-2": {
+      "sessions": 82,
+      "accuracy": 0.5975609756097561,
+      "binary_accuracy": 0.7073170731707317
+    }
+  }
+}

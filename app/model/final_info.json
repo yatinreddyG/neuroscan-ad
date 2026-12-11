@@ -1,0 +1,111 @@
+{
+  "version": "final_v4_alldata",
+  "created_utc": "2026-12-10T20:34:22",
+  "model": "efficientnet_b3",
+  "file_for_app": "model_final_all.keras",
+  "fallback": "model_stageA_val.keras",
+  "tensorflow": "2.21.0",
+  "keras": "3.13.2",
+  "python": "3.13.16",
+  "classes": [
+    "Non Demented",
+    "Very mild Dementia",
+    "Mild Dementia",
+    "Moderate Dementia"
+  ],
+  "people": 497,
+  "visits": 720,
+  "images": 43431,
+  "preprocessing": {
+    "input": "slices k-2, k, k+2 of one scan as 3 channels (2.5D)",
+    "neighbour": 2,
+    "head_crop_threshold": 25,
+    "head_crop_margin": [
+      4,
+      5
+    ],
+    "resize_with_pad": [
+      224,
+      352
+    ],
+    "value_range": "0-255 (EfficientNet normalises internally)"
+  },
+  "recipe": {
+    "head_epochs_max": 4,
+    "finetune_epochs_max": 25,
+    "finetune_lr": 3e-05,
+    "steps_per_epoch": 600,
+    "batch": 32,
+    "mixup_alpha": 0.1,
+    "sampling_power": 0.35,
+    "finetune_fraction": 1.0,
+    "label_smoothing": 0.05,
+    "weight_decay": 0.0005
+  },
+  "stage_b_schedule": {
+    "head_lrs": [
+      0.0010000000474974513,
+      0.0010000000474974513,
+      0.0010000000474974513
+    ],
+    "finetune_lrs": [
+      2.9999999242136255e-05,
+      2.9999999242136255e-05,
+      2.9999999242136255e-05,
+      2.9999999242136255e-05,
+      2.9999999242136255e-05,
+      2.9999999242136255e-05,
+      2.9999999242136255e-05,
+      8.999999408842996e-06,
+      8.999999408842996e-06,
+      8.999999408842996e-06,
+      8.999999408842996e-06,
+      8.999999408842996e-06,
+      2.699999868127634e-06
+    ]
+  },
+  "stage_a_validation": {
+    "visits": 76,
+    "accuracy": 0.8026315789473685,
+    "macro_f1_present": 0.6081165638687762,
+    "binary_accuracy": 0.8289473684210527,
+    "confusion_matrix": [
+      [
+        50,
+        2,
+        0,
+        0
+      ],
+      [
+        9,
+        10,
+        0,
+        0
+      ],
+      [
+        2,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "stage_b_agreement_with_a_on_val_visits": 0.8421052631578947,
+  "stage_b_accuracy_on_val_visits_seen_in_training": 0.9605263157894737,
+  "cross_validated_performance": {
+    "source": "notebook 05 (v4), 5 folds pooled, people never seen in training",
+    "visits": 720,
+    "people": 497,
+    "accuracy": 0.774,
+    "binary_accuracy": 0.833,
+    "sensitivity": 0.726,
+    "specificity": 0.89,
+    "macro_f1": 0.622
+  }
+}

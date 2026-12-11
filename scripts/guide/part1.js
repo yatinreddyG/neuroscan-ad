@@ -1,0 +1,171 @@
+// Part 1: overview, medical background, rejection fixes, datasets, data preparation, splitting, metrics.
+const L = require("./lib");
+const { p, h1, h2, h3, bullets, numbered, table, box, say, spacer } = L;
+
+module.exports = () => [
+  // ------------------------------------------------------------------ 1
+  h1("1. The project in one page"),
+  p("**Title:** Alzheimer's Disease Detection and Classification from MRI Brain Scans Using CNN. **App name:** NeuroScan AD."),
+  p("**What it does:** a doctor or patient uploads one or more axial MRI slices of the brain. A convolutional neural network (EfficientNetB3) places the scan in one of four stages of Alzheimer's disease (Non-Demented, Very Mild, Mild, Moderate), shows its confidence for every stage, and draws a Grad-CAM heat map of the brain regions it relied on. The result is saved in the patient's record, so the app can show a history, a progression chart, a warning when the stage gets worse, a PDF report, a specialist-review step and a map of nearby hospitals and neurology centres."),
+  say([
+    "\"We built a web application that classifies Alzheimer's disease into four stages from MRI brain slices using a fine-tuned EfficientNetB3 CNN. It was trained on real MRI from 497 people in the OASIS-1 and OASIS-2 studies and evaluated with 5-fold cross-validation split by person, so the model is always tested on people it has never seen: 77.4% for the four stages and 83.3% for detecting dementia. Every prediction comes with confidence scores and a Grad-CAM explanation, and it is stored in a patient database with history, progression tracking, PDF reports, a specialist review step and a hospital finder.\"",
+  ]),
+  h2("Key numbers to remember"),
+  table(["Item", "Value"], [
+    ["People in the data", "497 (347 from OASIS-1, 150 from OASIS-2)"],
+    ["MRI slices", "101,398 images: 18,011 selected OASIS-1 slices (from 86,437 available) + 83,387 OASIS-2 slices we cut ourselves"],
+    ["Classes", "4: Non-Demented (CDR 0), Very Mild (CDR 0.5), Mild (CDR 1), Moderate (CDR 2)"],
+    ["Final model", "EfficientNetB3, ImageNet pre-trained, fully fine-tuned, 2.5D input (3 neighbouring slices), 224 x 352 pixels"],
+    ["Evaluation", "5-fold cross-validation, split by person (StratifiedGroupKFold), results per scan visit"],
+    ["Final 5-fold results (v4, 720 visits, 497 people)", "4-stage accuracy 77.4%; dementia vs no dementia 83.3%; specificity 89.0%; sensitivity 72.6%; macro-F1 0.62"],
+    ["Whole-scan model (v5), fold 0", "74.7% vs 71.9% for v4 on the same people; Mild 9/17 vs 6/17 (folds 1-4 running)"],
+    ["Old (rejected) project", "about 60% accuracy on a random split of a synthetic/leaky dataset"],
+    ["Training hardware", "Google Colab and Kaggle (free NVIDIA T4 GPUs)"],
+    ["App stack", "Python, Flask, SQLite (SQLAlchemy), TensorFlow/Keras, OpenCV, NumPy, ReportLab, Bootstrap, Chart.js, Leaflet, Geoapify"],
+  ], [3, 7]),
+  spacer(),
+  box("Important: be honest about the numbers", [
+    "The headline numbers are the pooled results of all 5 folds of v4 (77.4% four-stage, 83.3% dementia vs no dementia). If v5 finishes all 5 folds and is better, the Model page and the Project Log will hold the new numbers; always quote the latest there.",
+    "Our accuracy is lower than the 95-99% you see in many online projects because we split by person. Those projects put slices of the same brain in both training and testing, so the model recognises the person, not the disease. Being able to explain this is one of the strongest points of our project.",
+  ], "FBF1D9"),
+
+  // ------------------------------------------------------------------ 2
+  h1("2. Medical background you must know"),
+  h2("2.1 Alzheimer's disease"),
+  p("Alzheimer's disease (AD) is the most common cause of dementia. It is a progressive brain disease: nerve cells are damaged and die, first in memory areas such as the **hippocampus**, later across the cortex. Memory, thinking and daily functioning get worse over years. There is no cure, so **early detection** matters: it gives time for treatment that slows symptoms, planning and support."),
+  h2("2.2 What changes on an MRI"),
+  ...bullets([
+    "**Brain atrophy (shrinkage):** the brain loses volume, especially the hippocampus and the temporal lobes.",
+    "**Enlarged ventricles:** the fluid-filled cavities in the middle of the brain get bigger because the tissue around them shrinks.",
+    "**Wider sulci:** the grooves on the surface of the brain open up as the cortex thins.",
+    "These changes are subtle in very mild dementia and clearer in mild and moderate dementia. That is why telling Very Mild from Mild is the hardest part of the task.",
+  ]),
+  h2("2.3 MRI terms"),
+  table(["Term", "Meaning"], [
+    ["MRI", "Magnetic Resonance Imaging: a scanner that uses a strong magnet and radio waves (no radiation) to make 3D pictures of soft tissue."],
+    ["T1-weighted", "An MRI setting where grey matter, white matter and fluid have clear contrast. OASIS scans are T1-weighted."],
+    ["Axial slice", "A horizontal cut through the head, as if looking down from the top. Our images are axial slices."],
+    ["3D volume / scan", "The full MRI: a stack of slices. OASIS-2 scans are 256 x 256 x 128 voxels."],
+    ["MPR (mpr-1, mpr-2...)", "OASIS took 3-4 repeat T1 scans in each visit; each is called an MPRAGE or mpr. They are separate real acquisitions."],
+    ["Session / visit", "One visit of a person to the scanner. OASIS-2 people came 2-5 times, a year or more apart."],
+  ], [2.2, 7.8]),
+  h2("2.4 The Clinical Dementia Rating (CDR) and our four classes"),
+  p("The CDR is a standard score doctors give after interviewing the patient and a family member about memory, orientation, judgement, community affairs, home life and personal care. OASIS gives a CDR for every visit, and we use it as the label."),
+  table(["CDR", "Our class", "In simple words"], [
+    ["0", "Non-Demented", "Normal memory and daily function."],
+    ["0.5", "Very Mild Dementia", "Slight but consistent forgetfulness; daily life mostly fine."],
+    ["1", "Mild Dementia", "Memory loss that interferes with daily activities."],
+    ["2", "Moderate Dementia", "Severe memory loss; needs help with daily life."],
+  ], [1, 2.5, 6.5]),
+  say(["\"Our labels are the Clinical Dementia Rating given by clinicians in the OASIS studies. CDR 0, 0.5, 1 and 2 map to our four classes.\""]),
+
+  // ------------------------------------------------------------------ 3
+  h1("3. Why the first version was rejected, and what we changed"),
+  p("Our first version (Sept 2026) was rejected at review. We treated the four reasons as requirements for the new version."),
+  table(["Reviewer's reason", "What was wrong", "What we did"], [
+    ["1. Predictions were not accurate", "The model often gave the wrong stage on new images.", "Rebuilt the whole training pipeline: real data, person-level splits, stronger model (EfficientNetB3), 2.5D input, balanced sampling, proper fine-tuning, 5-fold evaluation."],
+    ["2. Only one feature (upload and predict)", "Other teams had logins, databases and more.", "Built a full clinical app: patient and admin logins, patient records, scan history, progression chart and alerts, comparison, PDF reports, specialist review, admin dashboard, CSV export, hospital finder, model information page."],
+    ["3. Built on a synthetic dataset", "The demo data was not real patient MRI.", "Used only real MRI: OASIS-1 slices plus OASIS-2 slices we cut from the official raw scans ourselves."],
+    ["4. Accuracy only about 60%", "Custom CNN 60.9%, EfficientNetB0 59.5% (EfficientNet was never fine-tuned).", "Now 77.4% for 4 stages and 83.3% for dementia vs no dementia on people the model has never seen (all 5 folds, 720 visits), with honest evaluation."],
+  ], [2.3, 3, 4.7]),
+  spacer(),
+  h2("The 99% trap we avoided"),
+  p("Before this version, we tried a popular 6,400-image Kaggle dataset and got 99.06% (Custom CNN), 85% (VGG16) and 78.4% (EfficientNetB0). We investigated and found near-identical slices of the same brains in both the training and test sets. That dataset has no patient IDs, so it cannot be split by person. The 99% was **data leakage**, not real accuracy. We dropped it."),
+  say(["\"Many projects online report 95-99% on Alzheimer's MRI. Most of them split by image, so slices of the same person appear in training and testing. The model memorises the person. We split by person, so our numbers are lower but real. We tried the leaky way first and saw 99% ourselves, which is how we know.\""]),
+
+  // ------------------------------------------------------------------ 4
+  h1("4. The datasets"),
+  h2("4.1 OASIS: what it is"),
+  p("OASIS (Open Access Series of Imaging Studies) is a free research MRI collection from the Washington University Knight Alzheimer Disease Research Center in St. Louis, USA. Researchers download it after accepting a data use agreement. It is one of the most used datasets for Alzheimer's research."),
+  table(["", "OASIS-1 (cross-sectional)", "OASIS-2 (longitudinal)"], [
+    ["Published", "Marcus et al., 2007", "Marcus et al., 2010"],
+    ["People", "416 aged 18-96 in the full study; the Kaggle slice version we used covers 347 people", "150 aged 60-96"],
+    ["Visits", "one visit per person", "373 visits (2-5 per person, at least a year apart)"],
+    ["Scans", "3-4 T1 scans per visit", "3-4 T1 scans per visit"],
+    ["Why we used it", "Large, has patient IDs, all four stages", "Adds older people and more Mild and Moderate cases; some people progress between visits"],
+  ], [2, 4, 4]),
+  h2("4.2 OASIS-1: the Kaggle slice version"),
+  ...bullets([
+    "A Kaggle upload (\"imagesoasis\") of OASIS-1 already cut into 2D axial slices: **86,437 slices from 347 people**, sorted into the four classes.",
+    "Each image is **496 x 248 pixels**, slices numbered **100 to 160** of each scan, from about 4 repeat scans per person. File names contain the person ID, scan number and slice number, e.g. `OAS1_0028_MR1_mpr-1_130.jpg`.",
+    "People by class: Non-Demented 266, Very Mild 58, Mild 21, Moderate 2. Only 2 Moderate people is a big problem, which is why we added OASIS-2.",
+    "Because file names carry the patient ID, we can split by person. This is the main reason we chose it.",
+  ]),
+  h2("4.3 OASIS-2: slices we made ourselves"),
+  p("OASIS-2 is only distributed as raw 3D scans (Analyze format, 256 x 256 x 128, about 18 GB in two archives). To combine it with OASIS-1, our slices had to look exactly like the Kaggle OASIS-1 slices; otherwise the model could learn \"which dataset\" instead of \"which stage\"."),
+  ...numbered([
+    "**Recreate the recipe.** We downloaded the official raw OASIS-1 scan of person OAS1_0001 and tried every orientation (which axis, rotation, mirroring) and brightness scaling until our slices matched the Kaggle images. Match (correlation) 0.9895 on average, 0.9877 at worst, against our threshold of 0.95. The winning recipe: axis 1, rotate 270 degrees, mirror, per-slice min-max scaling, JPEG quality 80.",
+    "**Stream the archives on Colab.** Notebook 03 read the two OASIS-2 archives directly from the internet, cut slices 100-160 of every scan, and saved only the slices, so nothing large touched the laptop.",
+    "**Label each visit with its own CDR** from the OASIS-2 demographics sheet (14 people became demented between visits).",
+    "**Check everything.** 83,387 slices from 1,367 scans, all 373 visits and all 150 people, every scan 256 x 256 x 128, nothing skipped. Every image re-opened and checked.",
+  ]),
+  h2("4.4 The combined dataset"),
+  table(["People by worst stage", "OASIS-1", "OASIS-2", "Total"], [
+    ["Non-Demented", "266", "70", "336"],
+    ["Very Mild", "58", "54", "112"],
+    ["Mild", "21", "23", "44"],
+    ["Moderate", "2", "3", "5"],
+    ["Total", "347", "150", "497"],
+  ], [3, 2, 2, 2]),
+  p("OASIS-2 visits: 206 Non-Demented, 123 Very Mild, 41 Mild, 3 Moderate. \"Worst stage\" is the most severe CDR a person ever had; it is used only to balance the folds."),
+  h2("4.5 Which slices are used"),
+  ...bullets([
+    "Slices **100 to 160, every second slice**: neighbouring slices are nearly identical, so skipping halves the data without losing information.",
+    "**Non-Demented people: one scan per visit. Other classes: all repeat scans.** Repeat scans are real separate acquisitions, so this reduces class imbalance without copying images.",
+    "**Validation and test use only the first scan of each visit**, the same for every class, so evaluation is fair.",
+  ]),
+  box("Data use", ["The OASIS data use agreement asks users not to try to identify participants, not to share anything that could rebuild a face, and to credit OASIS when presenting results. Our 2D brain slices cannot do either of the first two, so the demo slices and home page images can be shared with the team; we credit OASIS in the README and report. The app's tests use synthetic images."]),
+
+  // ------------------------------------------------------------------ 5
+  h1("5. Preparing each image (preprocessing)"),
+  p("The same steps run in training (notebook 05) and in the web app (`alz_app/ml.py`). Keeping them identical is critical: if the app prepared images differently, accuracy would silently drop."),
+  ...numbered([
+    "**Read as greyscale.** MRI has no colour.",
+    "**Find the head.** Pixels brighter than 25 (on 0-255) count as head. We take the bounding box of those pixels on the centre slice plus a small margin. About a quarter of each raw image is black background; cropping lets the brain fill the input.",
+    "**Stack three neighbouring slices (2.5D).** The three colour channels of the input are slices k-2, k and k+2 of the same scan, all cropped with the centre slice's box. A pretrained network expects 3 channels; instead of copying one slice three times we give it a little depth. At the edges (slice 100 or 160) the centre slice is reused.",
+    "**Resize with padding to 224 x 352.** The image is scaled to fit without stretching and padded with black. 224 x 352 keeps roughly the 1 : 2 shape of the original slices.",
+    "**Keep values 0-255.** EfficientNet normalises its input internally.",
+  ]),
+  h2("Data augmentation (training only)"),
+  p("Random changes applied to training images each time they are used, so the model sees more variety and memorises less. Our abstract commits to augmentation."),
+  table(["Augmentation", "Setting", "Why"], [
+    ["Horizontal flip", "random", "Left and right halves of the brain are roughly mirror images."],
+    ["Rotation", "up to 6% of a full turn", "Heads are not perfectly straight in the scanner."],
+    ["Zoom", "up to 12%", "Head sizes differ."],
+    ["Translation (shift)", "up to 6%", "Head position differs."],
+    ["Contrast", "up to 20%", "Scanners differ in contrast."],
+    ["Brightness", "up to 15%", "Scanners differ in brightness."],
+    ["Mixup", "alpha 0.1", "Blends two training images and their labels a little; smooths decision boundaries and reduces over-confidence."],
+  ], [2.4, 2.4, 5.2]),
+  p("Augmentation is switched off automatically when the model is used for prediction."),
+
+  // ------------------------------------------------------------------ 6
+  h1("6. Splitting the data and measuring results"),
+  h2("6.1 Data leakage, explained simply"),
+  p("Imagine a teacher who gives the exact exam questions as homework. Every student scores 100%, but nobody learned anything. Splitting MRI **by image** does the same: slices of the same brain end up in both training and testing, and the model just recognises the person. Splitting **by person** means every test person is completely new to the model, which is what happens with a real patient."),
+  h2("6.2 5-fold cross-validation by person"),
+  ...bullets([
+    "The 497 people are divided into 5 groups (folds) using `StratifiedGroupKFold` (scikit-learn, seed 42). **Group** = the person, so all of a person's images and visits stay together. **Stratified** by the person's worst stage, so each fold has a similar mix.",
+    "Each fold gets exactly **1 Moderate person and 8-9 Mild people**, and 27-32 OASIS-2 people, so no fold is all one source.",
+    "We train 5 times. Each time one fold is the test set and the other four are used for training. Every person is tested exactly once, by a model that never saw them.",
+    "Inside the training folds, **12% of people** (stratified, excluding the rare Moderate people) are held out as a **validation set** to choose the best epoch.",
+    "Code checks that no person appears in two of train, validation and test before every run.",
+  ]),
+  say(["\"We used 5-fold cross-validation grouped by person and stratified by stage. Every person is tested once by a model trained without them, so the result shows how the system works on new patients. A single split would test only one of our five Moderate patients.\""]),
+  h2("6.3 Slice level and session level"),
+  p("The network predicts one slice at a time. A real visit has many slices, so we also average the probabilities of all slices from one visit and take the highest. We report both, but **session (visit) level** is the headline because it matches how a doctor would use the system. The app does the same thing when several slices are uploaded."),
+  h2("6.4 The metrics"),
+  table(["Metric", "What it means", "Why we use it"], [
+    ["Accuracy", "Correct predictions / all predictions.", "Easy to understand, but misleading when one class dominates (most people are Non-Demented)."],
+    ["Precision (per class)", "Of the scans predicted as class X, how many really are X.", "Shows false alarms."],
+    ["Recall (per class)", "Of the scans that really are X, how many we found.", "Shows misses; most important for the rare classes."],
+    ["F1 score", "Harmonic mean of precision and recall.", "Balances the two."],
+    ["Macro-F1", "Average F1 of the four classes, each class counted equally.", "Our main 4-class metric: the rare Mild and Moderate classes count as much as Non-Demented."],
+    ["Balanced accuracy", "Average recall over classes.", "Another imbalance-proof accuracy."],
+    ["Confusion matrix", "Table of true class vs predicted class.", "Shows exactly which stages get mixed up (mostly Very Mild vs Mild, and Very Mild vs Non-Demented)."],
+    ["Binary accuracy", "Accuracy of dementia (any stage) vs no dementia.", "The screening question: does this person need follow-up?"],
+    ["Sensitivity", "Of people with dementia, the share we flag.", "Misses are dangerous in screening."],
+    ["Specificity", "Of people without dementia, the share we clear.", "False alarms worry healthy people."],
+  ], [2.2, 4, 3.8]),
+  p("**Example.** If 100 test visits are 70 healthy and 30 demented, a model that always says \"healthy\" scores 70% accuracy but 0% sensitivity and a macro-F1 near 0.2. That is why we never report accuracy alone."),
+];

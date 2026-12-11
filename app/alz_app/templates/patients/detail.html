@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "macros.html" import scan_table, timeline_chart, stage %}
+{% block title %}{{ patient.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ patient.full_name }}</h1>
+    <div class="sub"><span>{{ patient.patient_code }}</span>{% if patient.age %}<span>{{ patient.age }} years</span>{% endif %}{% if patient.sex %}<span>{{ patient.sex }}</span>{% endif %}{% if patient.phone %}<span>{{ patient.phone }}</span>{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('main.scan_new', patient_id=patient.id) }}"><i class="bi bi-upload"></i> New scan</a>
+    {% if scans|length >= 2 %}<a class="btn btn-quiet" href="{{ url_for('main.compare', pid=patient.id) }}"><i class="bi bi-layout-split"></i> Compare scans</a>{% endif %}
+    <a class="btn btn-quiet" href="{{ url_for('main.patient_edit', pid=patient.id) }}"><i class="bi bi-pencil"></i> Edit details</a>
+  </div>
+</div>
+{% if alert %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> {{ alert }}</div>{% endif %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-title">Record</div>
+      <dl class="kv">
+        <dt>Latest result</dt><dd>{% if scans %}{{ stage(scans[0].final_index) }}{% else %}<span class="text-muted">No scans yet</span>{% endif %}</dd>
+        <dt>Scans</dt><dd>{{ scans|length }}</dd>
+        {% if scans %}<dt>First scan</dt><dd>{{ scans[-1].created_at.strftime('%d %b %Y') }}</dd>{% endif %}
+        <dt>Area</dt><dd>{{ patient.address or '–' }}</dd>
+        <dt>Login</dt><dd>{{ patient.user.email if patient.user else 'Walk-in, no login' }}</dd>
+      </dl>
+      {% if current_user.is_admin and patient.medical_notes %}<div class="alert alert-info mt-3 mb-0"><b>Clinical notes</b><br>{{ patient.medical_notes }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="panel h-100">
+      <div class="panel-title">How the results have changed <small>select a point to open that scan</small></div>
+      {% if scans|length >= 2 %}{{ timeline_chart(timeline) }}{% else %}<div class="empty"><i class="bi bi-graph-up"></i>The chart appears after the second scan.</div>{% endif %}
+    </div>
+  </div>
+</div>
+<div class="panel"><div class="panel-title">Scan history</div>{{ scan_table(scans, empty_action=url_for('main.scan_new', patient_id=patient.id)) }}</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>{% endblock %}

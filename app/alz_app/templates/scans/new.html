@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}New scan{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Analyse a scan</h1>
+  <div class="sub">{% if all_patients is none %}<span>Saved to your record, {{ patient.patient_code }}</span>{% else %}<span>Choose the patient, then add the MRI slices</span>{% endif %}</div></div></div>
+{% if not model_ready %}<div class="alert alert-warning">The model file is not installed yet, so analysis is switched off.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" id="scanForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      {% if all_patients is not none %}
+      <div class="panel mb-4">
+        <label class="form-label" for="patient_id">Patient</label>
+        <select class="form-select" id="patient_id" name="patient_id" required>
+          <option value="">Choose a patient</option>
+          {% for p in all_patients %}<option value="{{ p.id }}" {% if patient and p.id == patient.id %}selected{% endif %}>{{ p.full_name }} ({{ p.patient_code }})</option>{% endfor %}
+        </select>
+        <div class="form-text">Not listed? <a href="{{ url_for('main.patient_new') }}">Add a patient</a> first.</div>
+      </div>
+      {% endif %}
+      <label class="tray d-block" id="tray" for="slices">
+        <i class="bi bi-images fs-2 d-block mb-2"></i>
+        <span class="big d-block">Drop MRI slices here or choose files</span>
+        <span class="hint d-block">PNG or JPG, axial T1 slices, up to 40 per scan</span>
+        <input class="visually-hidden" type="file" name="slices" id="slices" accept=".png,.jpg,.jpeg" multiple required>
+        <div class="strip" id="strip"></div>
+      </label>
+      <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+        <button class="btn btn-primary btn-lg" {% if not model_ready %}disabled{% endif %} id="submitBtn"><i class="bi bi-cpu"></i> Analyse scan</button>
+        <span class="note" id="count">No files chosen</span>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="panel">
+        <div class="panel-title">For the best result</div>
+        <figure class="example-slice mb-3">
+          <div class="film p-2"><img src="{{ url_for('static', filename='img/hero/hero_slice.jpg') }}" alt="Example of a top-down MRI slice" width="704" height="448"></div>
+          <figcaption class="note mt-2">Example: a top-down (axial) slice through the middle of the brain.</figcaption>
+        </figure>
+        <ul class="mb-0 ps-3">
+          <li class="mb-2">Upload <b>top-down (axial) T1 slices</b> like the example. The nose can point up or to the side; the app turns the slices to the standard view automatically.</li>
+          <li class="mb-2">Upload <b>3 or more consecutive slices</b> from the same scan. They are combined the same way the model was trained, and the results are averaged.</li>
+          <li class="mb-2">Keep slice numbers in the file names (e.g. <code>slice_120.png</code>) so they are put in the right order.</li>
+          <li class="mb-2">Use slices from the middle of the brain, around the ventricles.</li>
+          <li>Photos, screenshots and colour images are rejected.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}

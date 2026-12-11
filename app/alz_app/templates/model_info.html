@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}About the model{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>About the model</h1><div class="sub"><span>{{ info.version if info else 'Model information' }}</span></div></div></div>
+{% if not info %}<div class="alert alert-warning">model_info.json was not found.</div>{% else %}
+<p class="lead" style="max-width:70ch">{{ info.summary }}</p>
+<div class="panel mb-4">
+  <div class="panel-title">Results on people the model never saw <small>5-fold cross-validation, split by person</small></div>
+  {% if info.status %}<div class="alert alert-info py-2">{{ info.status }}</div>{% endif %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Fold</th><th>Four-stage accuracy</th><th>Macro-F1</th><th>Dementia vs none</th><th>Sensitivity</th><th>Specificity</th></tr></thead>
+    <tbody>{% for f in info.folds %}<tr><td>{{ f.fold }}</td><td>{{ f.acc|pct }}</td><td>{{ '%.3f'|format(f.macro_f1) }}</td><td>{{ f.binary_acc|pct }}</td><td>{{ f.sensitivity|pct }}</td><td>{{ f.specificity|pct }}</td></tr>{% endfor %}
+    {% if info.pooled %}<tr class="fw-bold"><td>All folds pooled ({{ info.pooled.n_visits }} visits)</td><td>{{ info.pooled.acc|pct }}</td><td>{{ '%.3f'|format(info.pooled.macro_f1) }}</td><td>{{ info.pooled.binary_acc|pct }}</td><td>{{ info.pooled.sensitivity|pct }}</td><td>{{ info.pooled.specificity|pct }}</td></tr>
+    {% elif info.folds|length > 1 %}<tr class="fw-bold"><td>Mean</td><td>{{ (info.folds|sum(attribute='acc') / info.folds|length)|pct }}</td><td>{{ '%.3f'|format(info.folds|sum(attribute='macro_f1') / info.folds|length) }}</td><td>{{ (info.folds|sum(attribute='binary_acc') / info.folds|length)|pct }}</td><td>{{ (info.folds|sum(attribute='sensitivity') / info.folds|length)|pct }}</td><td>{{ (info.folds|sum(attribute='specificity') / info.folds|length)|pct }}</td></tr>{% endif %}</tbody>
+  </table></div>
+  <p class="note mb-0">Accuracy is measured per scan visit. Sensitivity: people with dementia correctly flagged. Specificity: people without dementia correctly cleared.</p>
+  {% if info.confusion %}
+  <h3 class="h6 mt-4">Confusion matrix (all folds pooled)</h3>
+  <div class="table-responsive"><table class="table table-bordered confusion w-auto">
+    <thead><tr><th>True stage</th>{% for c in SHORT %}<th>Predicted {{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in info.confusion %}{% set r = loop.index0 %}<tr><th>{{ SHORT[r] }}</th>{% for v in row %}<td class="{{ 'diag' if loop.index0 == r }}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+  {% if info.screening %}
+  <h3 class="h6 mt-4">Screening trade-off</h3>
+  <p class="note">Calling a visit "dementia" whenever the chance of no dementia is below a cut-off catches more early cases at the cost of more false alarms.</p>
+  <div class="table-responsive"><table class="table table-sm w-auto">
+    <thead><tr><th>Cut-off</th><th>Sensitivity</th><th>Specificity</th></tr></thead>
+    <tbody>{% for r in info.screening %}<tr><td>{{ r.threshold }}</td><td>{{ r.sensitivity|pct }}</td><td>{{ r.specificity|pct }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</div>
+{% if info.baselines_fold0 %}
+<div class="panel mb-4">
+  <div class="panel-title">Models compared <small>same 146 test visits (fold 0)</small></div>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Model</th><th>4-stage accuracy</th><th>Macro-F1</th><th>Dementia vs none</th></tr></thead>
+    <tbody>{% for b in info.baselines_fold0 %}<tr class="{{ 'fw-bold' if loop.last }}"><td>{{ b.model }}</td><td>{{ b.acc|pct }}</td><td>{{ '%.3f'|format(b.macro_f1) }}</td><td>{{ b.binary_acc|pct }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="note mb-0">The whole-scan attention model (v5) won this fold but was 9 visits worse than the final recipe over folds 0-2, so it was not adopted. Averaging models (ensembles) gave no real gain.</p>
+</div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-lg-7"><div class="panel h-100">
+    <div class="panel-title">How it was built</div>
+    <dl class="kv">{% for k, v in info.model.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+  </div></div>
+  <div class="col-lg-5"><div class="panel h-100">
+    <div class="panel-title">Data</div>
+    {% for d in info.datasets %}<p class="mb-2"><b>{{ d.name }}</b>: {{ d.description }}</p>{% endfor %}
+    <p class="note mb-0">{{ info.split }}</p>
+  </div></div>
+</div>
+<div class="panel mt-4">
+  <div class="panel-title">Limitations</div>
+  <ul class="mb-0">{% for l in info.limitations %}<li class="mb-1">{{ l }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

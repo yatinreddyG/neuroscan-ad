@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import stage, stage_scale %}
+{% block title %}Compare scans{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Compare scans</h1><div class="sub"><span><a href="{{ url_for('main.patient_detail', pid=patient.id) }}">{{ patient.full_name }}</a></span><span>{{ patient.patient_code }}</span></div></div></div>
+<form class="panel mb-4" method="get">
+  <div class="row g-3 align-items-end">
+  {% for key, cur, label in [('a', a, 'Earlier scan'), ('b', b, 'Later scan')] %}
+    <div class="col-md-5"><label class="form-label" for="sel{{ key }}">{{ label }}</label>
+      <select class="form-select" id="sel{{ key }}" name="{{ key }}">{% for s in scans %}<option value="{{ s.id }}" {% if s.id == cur.id %}selected{% endif %}>{{ s.created_at.strftime('%d %b %Y, %H:%M') }}: {{ CLASSES[s.final_index] }}</option>{% endfor %}</select></div>
+  {% endfor %}
+    <div class="col-md-2"><button class="btn btn-primary w-100">Compare</button></div>
+  </div>
+</form>
+{% set change = b.final_index - a.final_index %}
+<div class="alert {{ 'alert-danger' if change > 0 else ('alert-success' if change < 0 else 'alert-info') }}">
+  <b>{% if change > 0 %}Stage worsened by {{ change }} level{{ 's' if change > 1 }}.{% elif change < 0 %}Stage improved by {{ -change }} level{{ 's' if change < -1 }}.{% else %}No change in stage.{% endif %}</b>
+  Chance of any dementia went from {{ a.dementia_probability|pct }} to {{ b.dementia_probability|pct }} over {{ (b.created_at - a.created_at).days }} days.
+</div>
+<div class="row g-4">
+  {% for s in [a, b] %}
+  <div class="col-lg-6"><div class="panel h-100">
+    <div class="d-flex justify-content-between align-items-start mb-3 gap-2 flex-wrap">
+      <div><div class="fw-bold">{{ s.created_at.strftime('%d %b %Y') }}</div><div class="note">{{ s.n_slices }} slice{{ 's' if s.n_slices != 1 }}, confidence {{ s.confidence|pct }}</div></div>
+      {{ stage(s.final_index) }}
+    </div>
+    <div class="film mb-3"><div class="row g-2">
+      <div class="col-6"><img src="{{ url_for('main.media', sid=s.id, kind='slice') }}" alt="MRI slice"></div>
+      <div class="col-6"><img src="{{ url_for('main.media', sid=s.id, kind='gradcam') }}" alt="Grad-CAM heat map"></div>
+    </div></div>
+    {{ stage_scale(s.probs, s.pred_index, animate=false) }}
+    <a class="d-inline-block mt-3" href="{{ url_for('main.scan_detail', sid=s.id) }}">Open this scan</a>
+  </div></div>
+  {% endfor %}
+</div>
+{% endblock %}

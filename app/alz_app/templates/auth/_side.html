@@ -1,0 +1,8 @@
+<div class="auth-side">
+  <a class="brand text-white" href="{{ url_for('main.index') }}">{% include "_brand.svg.html" %}{{ APP_NAME }}</a>
+  <div>
+    <h2>{{ side_title }}</h2>
+    <p>{{ side_text }}</p>
+  </div>
+  <div class="film p-3" style="max-width:380px"><img src="{{ url_for('static', filename='img/hero/hero_cam.jpg') }}" alt="An MRI slice with the model's heat map" width="704" height="448"></div>
+</div>
